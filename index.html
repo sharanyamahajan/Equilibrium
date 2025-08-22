@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Equilibrium: Your Confidential Wellness Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony -->
+    <!-- Application Structure Plan: A single-page, vertical scrolling narrative structure that guides the user through the project's story. The flow is designed to build a compelling case, starting with the problem, introducing the solution, and ending with a clear call to action. This structure is more engaging than a static slide deck, using scroll-based animations and interactive elements to maintain user interest and emphasize key points, making the information more digestible and impactful for potential investors, partners, and advisors. -->
+    <!-- Visualization & Content Choices: 
+        - Problem Statistic (91%): Goal: Impact/Inform. Viz: Animated Donut Chart (Chart.js) & Counter. Interaction: Animate on scroll to grab attention. Justification: More memorable and visually striking than static text.
+        - Consequences (Wall of Silence): Goal: Organize/Explain. Viz: Interactive Cards (HTML/CSS) with an added Gemini-powered "Conversation Starter" tool. Interaction: Hover on cards, select topic and click button for AI suggestions. Justification: Directly provides a tool to overcome the "Inaction" barrier described.
+        - How It Works: Goal: Explain Process. Viz: Numbered Step-Flow Diagram (HTML/CSS). Interaction: Elements animate into view on scroll. Justification: Visually guides the user through the app's core functionality in a clear, linear fashion.
+        - Target User (Priya): Goal: Humanize/Connect. Viz: Profile Card Layout (HTML/CSS). Interaction: Subtle hover effect. Justification: Creates an emotional anchor for the project, making the problem relatable and concrete.
+        - Live Chat (Solution): Goal: Demonstrate/Engage. Viz: Interactive Chat Interface. Interaction: User types message, Gemini API responds. Justification: Transforms the core solution from a mock-up into a functional, interactive experience.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+    background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+    min-height: 100vh;
+    margin: 0;
+  }
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+        .nav-link.active {
+            color: #60A5FA;
+            font-weight: 500;
+        }
+        .fade-in-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .fade-in-section.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 640px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .spinner {
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border-left-color: #60A5FA;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .page-view {
+            display: none;
+        }
+        .page-view.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .breathing-circle {
+            width: 150px;
+            height: 150px;
+            transition: transform 4s ease-in-out;
+        }
+        .breathing-circle.animate {
+            animation: breathe 16s infinite ease-in-out;
+        }
+        .animated-headline span {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: revealText 0.8s forwards;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.2); } /* Inhale */
+            50% { transform: scale(1.2); } /* Hold */
+            75% { transform: scale(1); }   /* Exhale */
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes revealText {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* ===== Global backdrop + subtle gradient bg ===== */
+      body {
+    background-color: #ccd8f1; /* base blue */
+    background-image: 
+        radial-gradient(circle 50px at 20% 20%, rgba(255,255,255,0.3), transparent 70%),
+        radial-gradient(circle 40px at 80% 30%, rgba(255,255,255,0.25), transparent 70%),
+        radial-gradient(circle 60px at 50% 80%, rgba(255,255,255,0.2), transparent 70%);
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+        /* ===== Header: stronger glass look ===== */
+        header {
+            background: rgba(255,255,255,0.18) !important;
+            backdrop-filter: blur(14px) saturate(120%);
+            -webkit-backdrop-filter: blur(14px) saturate(120%);
+            border-bottom: 1px solid rgba(255,255,255,0.35) !important;
+            box-shadow: 0 8px 30px rgba(31, 38, 135, 0.08);
+        }
+
+/* ===== Cards/blocks inside these sections become glass ===== */
+#consequence .bg-white,
+#solution .bg-white,
+#about .bg-white,
+#resources .bg-white {
+  background: rgba(255,255,255,0.16) !important;
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 20px;            /* keeps your rounded look */
+  box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+  transition: transform .3s ease, background .3s ease, box-shadow .3s ease, border-color .3s ease;
+}
+
+/* Hover lift + a little brighter glass */
+#consequence .bg-white:hover,
+#solution .bg-white:hover,
+#about .bg-white:hover,
+#resources .bg-white:hover {
+  transform: translateY(-6px);
+  background: rgba(255,255,255,0.24) !important;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+  border-color: rgba(255,255,255,0.5);
+}
+
+/* ===== Buttons: subtle glassy glow & smoother hover ===== */
+.bg-blue-500,
+.bg-teal-500 {
+  position: relative;
+  box-shadow: 0 8px 22px rgba(59,130,246,0.18);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+
+.bg-teal-500 { box-shadow: 0 8px 22px rgba(45,212,191,0.18); }
+
+.bg-blue-500:hover,
+.bg-teal-500:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 14px 30px rgba(0,0,0,0.18);
+  filter: saturate(1.05);
+}
+
+/* Rounded boost for any existing rounded cards */
+.rounded-lg, .rounded-xl, .rounded-2xl { border-radius: 20px; }
+
+/* ===== Optional: chat area inner box also glassy (inside #solution) ===== */
+#solution .bg-white .p-6,
+#solution .bg-white > .rounded-lg {
+  background: rgba(170, 171, 170, 0.16) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.35);
+}
+
+/* ===== Keep your fade-in nice & smooth with a tiny scale ===== */
+.fade-in-section {
+  opacity: 0;
+  transform: translateY(14px) scale(0.99);
+  transition: opacity .6s ease-out, transform .6s ease-out;
+}
+.fade-in-section.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-200">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+             <div class="flex items-center space-x-2">
+                <span class="text-2xl">🪐</span>
+                <span class="text-xl font-bold text-gray-800">Equilibrium</span>
+            </div>
+
+            <div class="hidden md:flex space-x-8" id="main-nav">
+                <a href="#home" class="nav-link page-link active">Home</a>
+                <a href="#about" class="nav-link page-link">About Us</a>
+                <a href="#resources" class="nav-link page-link">Resources</a>
+            </div>
+            <a href="https://whatsapp.com/channel/0029VbBaJPm9WtCA6IKA6a1u" target="_blank"
+   class="hidden md:block bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-all transform hover:scale-105">
+   Get Involved
+</a>  </nav>
+    </header>
+
+    <main>
+        <div id="home" class="page-view active">
+            <section id="hero" class="py-20 md:py-32">
+                <div class="container mx-auto px-6 text-center">
+                    <h1 class="animated-headline text-4xl md:text-6xl font-bold text-gray-800 leading-tight"></h1>
+                    <h2 class="animated-headline text-4xl md:text-6xl font-bold text-blue-500 leading-tight mt-2"></h2>
+                    <p class="mt-6 text-lg md:text-xl text-gray-600 max-w-3xl mx-auto fade-in-section">
+                        Project Equilibrium is a confidential wellness companion for the youth of India, providing an anonymous, empathetic space to navigate the pressures of daily life.
+                    </p>
+                </div>
+            </section>
+
+            <section id="problem" class="py-16 md:py-24 bg-white fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">The Silent Pressure Cooker</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Millions of students are in a high-stakes race for academic success, but the conversation around the mental toll is silent.</p>
+                    </div>
+                    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12">
+                        <div class="w-full md:w-1/2">
+                            <div class="chart-container">
+                                <canvas id="stressChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="w-full md:w-1/2 text-center md:text-left">
+                            <div class="text-7xl md:text-8xl font-bold text-blue-500 mb-4" id="stat-counter">0%</div>
+                            <h3 class="text-2xl font-bold text-gray-800">of Indian students suffer from stress and anxiety related to their future.</h3>
+                            <p class="mt-4 text-gray-600 text-lg">The pressure is immense, but showing vulnerability is often seen as a weakness. This leads to a critical, unspoken question they face every day:
+                            </p>
+                            <p class="mt-4 text-xl font-semibold text-gray-700 italic">"Who can I talk to without being judged?"</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="consequence" class="py-16 md:py-24 fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">The Wall of Silence</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">When students have nowhere to turn, they face significant barriers. We're providing tools to help break them down.</p>
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-8">
+                        <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl hover:ring-2 ring-teal-300 hover:-translate-y-1 transition-all">
+                            <h3 class="text-2xl font-bold text-gray-800">Stigma</h3>
+                            <p class="mt-4 text-gray-600">The fear of "Log kya kahenge?" ("What will people say?") is a powerful barrier, preventing open conversations with family and friends.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl hover:ring-2 ring-teal-300 hover:-translate-y-1 transition-all">
+                            <h3 class="text-2xl font-bold text-gray-800">Isolation</h3>
+                            <p class="mt-4 text-gray-600">They feel like they are the only ones struggling, even when surrounded by peers facing the exact same pressures.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl hover:ring-2 ring-teal-300 hover:-translate-y-1 transition-all flex flex-col">
+                            <h3 class="text-2xl font-bold text-gray-800">Inaction</h3>
+                            <p class="mt-4 text-gray-600 flex-grow">The path to professional help is often confusing, and starting a conversation is hard. Let's make it easier.</p>
+                            <div class="mt-6 pt-6 border-t border-gray-200">
+                                 <label for="conversation-topic" class="font-semibold text-gray-700">✨ Get AI Conversation Starters</label>
+                                 <select id="conversation-topic" class="mt-2 block w-full bg-gray-100 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                     <option value="parents about stress">Talking to parents about stress</option>
+                                     <option value="a friend that I'm not okay">Telling a friend I'm not okay</option>
+                                     <option value="a teacher about academic pressure">Asking a teacher for help</option>
+                                 </select>
+                                 <button id="get-suggestions-btn" class="mt-4 w-full bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-all transform hover:scale-105 flex items-center justify-center">
+                                     Get Suggestions
+                                 </button>
+                                 <div id="suggestions-loading" class="hidden mt-4 flex justify-center"><div class="spinner"></div></div>
+                                 <div id="suggestions-output" class="mt-4 text-sm text-gray-600"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="solution" class="py-16 md:py-24 bg-white fade-in-section">
+                <div class="container mx-auto px-6 text-center">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-800">A Private Space to Talk. 24/7.</h2>
+                    <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                        This isn't a demo. It's a real, AI-powered companion. Talk to Equilibrium, and see for yourself.
+                    </p>
+                    <div class="mt-12 max-w-2xl mx-auto bg-gray-300 rounded-2xl p-4 shadow-2xl">
+                        <div class="bg-white rounded-lg p-6">
+                            <div id="chat-window" class="h-80 overflow-y-auto flex flex-col space-y-4 text-left pr-2">
+                                <div class="flex justify-start">
+                                    <div class="bg-white text-gray-800 p-3 rounded-lg max-w-xs">
+                                        Hey, I'm Equilibrium. Thanks for reaching out. What's on your mind today?
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="chat-loading" class="hidden my-4 flex justify-start"><div class="spinner ml-4"></div></div>
+                            <div class="mt-4 flex">
+                               <input type="text" id="chat-input" class="flex-grow bg-gray-100 border border-gray-300 rounded-l-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="Type your message...">
+                               <button id="chat-send-btn" class="bg-blue-500 text-white px-6 py-2 rounded-r-lg hover:bg-blue-600 transition-all transform hover:scale-105">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="about" class="page-view">
+            <section class="py-16 md:py-24 fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">About Project Equilibrium</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Our mission is to empower youth with a confidential and empathetic guide to wellness.</p>
+                    </div>
+                    <div class="max-w-4xl mx-auto bg-white p-8 md:p-12 rounded-xl shadow-lg mb-12">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">Our Mission</h3>
+                        <p class="text-gray-600 mb-8">We aim to destigmatize mental health struggles by providing immediate, anonymous emotional support. Aura is designed as a proactive bridge to professional resources and self-care strategies, making the first step towards wellness less daunting for young people across India.</p>
+
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">Our Core Principles</h3>
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">Absolute Confidentiality</h4>
+                                <p class="text-gray-600">Your privacy is our highest priority. All conversations are anonymous and encrypted. We have a zero-knowledge policy, meaning not even our team can see what you share. Trust is our foundation.</p>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">Proactive Empathy</h4>
+                                <p class="text-gray-600">Aura's AI is trained on the principles of active listening and non-judgment. It's designed to validate feelings and offer gentle, supportive guidance, not to give orders or medical advice.</p>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">A Bridge, Not a Replacement</h4>
+                                <p class="text-gray-600">We are firm believers in the power of human connection. Aura is a tool to help you feel heard and to build the confidence to seek help from qualified professionals when you're ready.</p>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">Ethical and Safe</h4>
+                                <p class="text-gray-600">Our system includes a robust safety layer to detect crisis situations and provide immediate links to human support, such as national helplines. We are committed to responsible innovation.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="max-w-4xl mx-auto">
+                        <h3 class="text-2xl text-center font-bold text-gray-800 mb-8">Meet the Team</h3>
+                        <div class="flex flex-col md:flex-row justify-center items-center gap-8">
+                            <div class="text-center">
+                                <div class="w-32 h-32 bg-gradient-to-br from-yellow-200 to-amber-200 rounded-full mx-auto mb-4 flex items-center justify-center ring-4 ring-white shadow-lg"><span class="text-4xl text-amber-600">👤👤</span></div>
+                                <h4 class="text-xl font-bold">Sharanya Mahajan & Anannya Mahajan</h4>
+                                <p class="text-gray-600">Founder & Visionary</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="resources" class="page-view">
+            <section class="py-16 md:py-24 fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Wellness Resources</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">A curated list of tools and information to support your mental wellness journey.</p>
+                    </div>
+                    
+                    <div class="max-w-4xl mx-auto space-y-12">
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Daily Wellness Tip</h3>
+                             <div class="bg-white p-6 rounded-lg shadow-md">
+                                <p id="wellness-tip-output" class="text-gray-600 italic mb-4">Click the button to get a fresh wellness tip!</p>
+                                <button id="get-tip-btn" class="bg-teal-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600 transition-all transform hover:scale-105 flex items-center justify-center">
+                                    Get a Wellness Tip
+                                </button>
+                                <div id="tip-loading" class="hidden mt-4 flex justify-center"><div class="spinner"></div></div>
+                            </div>
+                        </div>
+                    
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Immediate Help</h3>
+                            <p class="text-gray-600 mb-4">If you are in distress and need to speak with someone immediately, please reach out to these confidential helplines.</p>
+                            <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow">
+                                <h4 class="font-semibold text-lg">Childline India</h4>
+                                <p class="text-gray-600">A helpline for children in need of aid and assistance.</p>
+                                <p class="text-2xl font-bold text-blue-600 mt-2">Dial: 1098</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Guided Exercises</h3>
+                            <p class="text-gray-600 mb-4">Simple techniques to help you find calm in moments of stress or anxiety.</p>
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-white p-6 rounded-lg shadow-md flex flex-col items-center text-center hover:shadow-xl transition-shadow">
+                                    <h4 class="font-semibold text-lg mb-4">Interactive Box Breathing</h4>
+                                    <div id="breathing-circle" class="breathing-circle bg-blue-200 rounded-full flex items-center justify-center mb-4">
+                                        <span id="breathing-text" class="text-blue-800 font-semibold">Start</span>
+                                    </div>
+                                    <button id="breathing-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-all transform hover:scale-105">Begin Exercise</button>
+                                </div>
+                                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow">
+                                    <h4 class="font-semibold text-lg">5-4-3-2-1 Grounding</h4>
+                                    <p class="text-gray-600 mt-4">A simple technique to bring you back to the present moment. Acknowledge the following:</p>
+                                    <ul class="text-gray-600 list-disc list-inside mt-2 space-y-1">
+                                        <li><strong>5</strong> things you can see</li>
+                                        <li><strong>4</strong> things you can feel</li>
+                                        <li><strong>3</strong> things you can hear</li>
+                                        <li><strong>2</strong> things you can smell</li>
+                                        <li><strong>1</strong> thing you can taste</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <nav class="bg-blue-600 p-4 flex items-center justify-between">
+    <div class="text-white font-bold text-xl">Equilibrium</div>
+    
+    <!-- Desktop Menu -->
+    <div class="hidden md:flex space-x-6 text-white">
+        <a href="#home" class="hover:text-gray-200">Home</a>
+        <a href="#about" class="hover:text-gray-200">About</a>
+        <a href="#contact" class="hover:text-gray-200">Contact</a>
+    </div>
+
+    <!-- Mobile Hamburger -->
+    <div class="md:hidden">
+        <button id="menu-btn" class="text-white focus:outline-none">
+            &#9776; <!-- Hamburger icon -->
+        </button>
+    </div>
+</nav>
+
+<!-- Mobile Menu (hidden by default) -->
+<div id="mobile-menu" class="hidden bg-blue-600 text-white flex flex-col space-y-2 p-4">
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+</div>
+
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Educational Articles</h3>
+                            <p class="text-gray-600 mb-4">Understanding what you're feeling is an important first step.</p>
+                            <div class="bg-white p-6 rounded-lg shadow-md space-y-4 hover:shadow-xl transition-shadow">
+                                <div>
+                                    <h4 class="font-semibold text-lg">What is Anxiety?</h4>
+                                    <p class="text-gray-600 text-sm">Anxiety is the body's natural response to stress. It's a feeling of fear or apprehension about what's to come. While feeling anxious is normal in situations like public speaking or exams, persistent, overwhelming anxiety can be debilitating.</p>
+                                </div>
+                                <div class="border-t pt-4">
+                                    <h4 class="font-semibold text-lg">Understanding Exam Stress</h4>
+                                    <p class="text-gray-600 text-sm">The pressure to perform well in exams can lead to significant stress. Symptoms include irritability, loss of appetite, and difficulty sleeping. It's important to remember to take breaks, eat well, and get enough sleep.</p>
+                                </div>
+                                <div class="border-t pt-4">
+                                    <h4 class="font-semibold text-lg">How to Talk to Your Parents</h4>
+                                    <p class="text-gray-600 text-sm">Starting a conversation about mental health can be hard. Try finding a calm, private moment. You can start by saying something like, "I've been feeling really overwhelmed lately, and I'd like to talk to you about it."</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Local Support in Nagpur</h3>
+                            <p class="text-gray-600 mb-4">Here are some (placeholder) local resources available for in-person support.</p>
+                            <div class="bg-white p-6 rounded-lg shadow-md space-y-4 hover:shadow-xl transition-shadow">
+                                <div>
+                                    <h4 class="font-semibold text-lg">Antara Wellness Center (Nagpur)</h4>
+                                    <p class="text-gray-600 text-sm">Provides confidential counseling for students. Contact: 9370524455</p>
+                                </div>
+                                <div class="border-t pt-4">
+                                    <h4 class="font-semibold text-lg">Youth Empowerment Foundation (Nagpur)</h4>
+                                    <p class="text-gray-600 text-sm">An NGO offering support groups and workshops for young adults. Contact: info@yefnagpur.org</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+   <footer id="contact" class="bg-gray-800 text-white">
+        <div class="container mx-auto px-6 py-12 text-center">
+            <h2 class="text-3xl font-bold">Join us in empowering the next generation.</h2>
+            <p class="mt-4 max-w-xl mx-auto">
+                If you're a developer, mental health professional, or investor who shares our vision, we'd love to hear from you.
+            </p>
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=sharanyamahajan9@gmail.com" target="_blank"
+            class="mt-8 inline-block bg-blue-500 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors">
+            Contact Us
+        </a>
+        <p class="mt-8 text-gray-400">&copy; 2025 Equilibrium. All rights reserved.</p>
+    </div>
+</footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const API_KEY = "";
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+
+            const mainContent = document.querySelector('main');
+            const sections = document.querySelectorAll('.fade-in-section');
+            const navLinks = document.querySelectorAll('.page-link');
+            const pageViews = document.querySelectorAll('.page-view');
+            
+            const chatWindow = document.getElementById('chat-window');
+            const chatInput = document.getElementById('chat-input');
+            const chatSendBtn = document.getElementById('chat-send-btn');
+            const chatLoading = document.getElementById('chat-loading');
+            
+            const suggestionsBtn = document.getElementById('get-suggestions-btn');
+            const suggestionsTopic = document.getElementById('conversation-topic');
+            const suggestionsOutput = document.getElementById('suggestions-output');
+            const suggestionsLoading = document.getElementById('suggestions-loading');
+
+            const getTipBtn = document.getElementById('get-tip-btn');
+            const tipOutput = document.getElementById('wellness-tip-output');
+            const tipLoading = document.getElementById('tip-loading');
+
+            const breathingBtn = document.getElementById('breathing-btn');
+            const breathingCircle = document.getElementById('breathing-circle');
+            const breathingText = document.getElementById('breathing-text');
+            let breathingInterval;
+
+            let chatHistory = [];
+
+            function switchPage(pageId) {
+                mainContent.style.opacity = 0;
+                setTimeout(() => {
+                    pageViews.forEach(view => {
+                        view.classList.remove('active');
+                    });
+                    const activePage = document.getElementById(pageId);
+                    if (activePage) {
+                        activePage.classList.add('active');
+                    }
+
+                    document.querySelectorAll('#main-nav .nav-link').forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === `#${pageId}`) {
+                            link.classList.add('active');
+                        }
+                    });
+                    window.scrollTo(0, 0);
+                    mainContent.style.opacity = 1;
+                }, 300);
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = link.getAttribute('href').substring(1);
+                    switchPage(pageId);
+                });
+            });
+
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.1
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        
+                        if (entry.target.getAttribute('id') === 'problem' && !entry.target.dataset.animated) {
+                            animateStatCounter();
+                            renderChart();
+                            entry.target.dataset.animated = true;
+                        }
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+            
+            async function callGeminiAPI(prompt, loadingElement, maxRetries = 3) {
+                if(loadingElement) loadingElement.style.display = 'flex';
+                let attempt = 0;
+                while (attempt < maxRetries) {
+                    try {
+                        const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                        const response = await fetch(API_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                           throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+
+                        const result = await response.json();
+                        
+                        if(loadingElement) loadingElement.style.display = 'none';
+
+                        if (result.candidates && result.candidates.length > 0 &&
+                            result.candidates[0].content && result.candidates[0].content.parts &&
+                            result.candidates[0].content.parts.length > 0) {
+                            return result.candidates[0].content.parts[0].text;
+                        } else {
+                           return "I'm having a little trouble thinking right now. Could you try asking again?";
+                        }
+                    } catch (error) {
+                        attempt++;
+                        if (attempt >= maxRetries) {
+                            if(loadingElement) loadingElement.style.display = 'none';
+                            return "Take a 5-minute stretch break 🌿";
+                        }
+                        const delay = Math.pow(2, attempt) * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                }
+            }
+
+            function appendMessage(sender, message) {
+                const messageDiv = document.createElement('div');
+                const bubbleDiv = document.createElement('div');
+                
+                messageDiv.classList.add('flex');
+                bubbleDiv.classList.add('p-3', 'rounded-lg', 'max-w-xs');
+
+                if (sender === 'user') {
+                    messageDiv.classList.add('justify-end');
+                    bubbleDiv.classList.add('bg-gray-200', 'text-gray-800');
+                } else {
+                    messageDiv.classList.add('justify-start');
+                    bubbleDiv.classList.add('bg-blue-100', 'text-gray-800');
+                }
+                
+                bubbleDiv.innerText = message;
+                messageDiv.appendChild(bubbleDiv);
+                chatWindow.appendChild(messageDiv);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            async function handleChat() {
+                const userInput = chatInput.value.trim();
+                if (!userInput) return;
+
+                appendMessage('user', userInput);
+                chatInput.value = '';
+                
+                chatHistory.push({ role: "user", parts: [{ text: userInput }] });
+
+                const prompt = `You are Aura, a caring, empathetic listening companion for a young person in India. Your personality is gentle, supportive, and non-judgmental. Do NOT give medical advice. Keep responses concise (2-3 sentences). The user's message history is: ${JSON.stringify(chatHistory)}. The user just said: "${userInput}". Respond with warmth and understanding.`;
+                
+                const aiResponse = await callGeminiAPI(prompt, chatLoading);
+                
+                chatHistory.push({ role: "model", parts: [{ text: aiResponse }] });
+                appendMessage('aura', aiResponse);
+            }
+
+            async function getSuggestions() {
+                const topic = suggestionsTopic.value;
+                const prompt = `Generate three simple, gentle, and practical opening lines for a young person in India to start a conversation with their ${topic}. The tone should be respectful and not confrontational. Format the response as a numbered list. For example: 1. [Suggestion 1] 2. [Suggestion 2] 3. [Suggestion 3]`;
+                
+                suggestionsOutput.innerHTML = '';
+                const response = await callGeminiAPI(prompt, suggestionsLoading);
+                
+                const suggestions = response.split('\n')
+                    .map(s => s.trim())
+                    .filter(s => s.length > 0)
+                    .map(s => s.replace(/^\d+\.\s*|-\s*|\*\s*/, '').trim());
+
+                const ul = document.createElement('ul');
+                ul.classList.add('space-y-2', 'list-disc', 'list-inside');
+                
+                if (suggestions.length > 0 && suggestions[0] !== "") {
+                     suggestions.forEach(suggestion => {
+                        if (suggestion) {
+                            const li = document.createElement('li');
+                            li.textContent = suggestion;
+                            ul.appendChild(li);
+                        }
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = response;
+                    ul.appendChild(li);
+                }
+                suggestionsOutput.appendChild(ul);
+            }
+            
+            async function getWellnessTip() {
+                const prompt = "Generate one simple, positive, and actionable mental wellness tip for a young student in India. Keep it under 25 words.";
+                const response = await callGeminiAPI(prompt, tipLoading);
+                tipOutput.textContent = response;
+                tipOutput.classList.remove('italic');
+            }
+            
+            function handleBreathingExercise() {
+                if (breathingCircle.classList.contains('animate')) {
+                    breathingCircle.classList.remove('animate');
+                    clearInterval(breathingInterval);
+                    breathingText.textContent = 'Start';
+                    breathingBtn.textContent = 'Begin Exercise';
+                } else {
+                    breathingCircle.classList.add('animate');
+                    breathingBtn.textContent = 'Stop Exercise';
+                    const states = ['Inhale...', 'Hold...', 'Exhale...', 'Hold...'];
+                    let currentState = 0;
+                    breathingText.textContent = states[currentState];
+                    breathingInterval = setInterval(() => {
+                        currentState = (currentState + 1) % 4;
+                        breathingText.textContent = states[currentState];
+                    }, 4000);
+                }
+            }
+
+            chatSendBtn.addEventListener('click', handleChat);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    handleChat();
+                }
+            });
+            suggestionsBtn.addEventListener('click', getSuggestions);
+            getTipBtn.addEventListener('click', getWellnessTip);
+            breathingBtn.addEventListener('click', handleBreathingExercise);
+
+            function animateStatCounter() {
+                const counter = document.getElementById('stat-counter');
+                const target = 91;
+                let current = 0;
+                const increment = target / 100;
+
+                const updateCounter = () => {
+                    if (current < target) {
+                        current += increment;
+                        counter.textContent = `${Math.ceil(current)}%`;
+                        requestAnimationFrame(updateCounter);
+                    } else {
+                        counter.textContent = `${target}%`;
+                    }
+                };
+                updateCounter();
+            }
+
+            function renderChart() {
+                const ctx = document.getElementById('stressChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Suffer from Stress & Anxiety', 'Others'],
+                        datasets: [{
+                            data: [91, 9],
+                            backgroundColor: ['#60A5FA', '#E5E7EB'],
+                            borderColor: ['#FFFFFF'],
+                            borderWidth: 4,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                enabled: true,
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.label}: ${context.raw}%`;
+                                    }
+                                }
+                            }
+                        },
+                        animation: {
+                            animateScale: true,
+                            animateRotate: true
+                        }
+                    }
+                });
+            }
+
+            function animateHeadlines() {
+                const h1Text = "Your Space to Feel,";
+                const h2Text = "Your Guide to Grow.";
+                const h1 = document.querySelector('#hero h1');
+                const h2 = document.querySelector('#hero h2');
+                h1.innerHTML = '';
+                h2.innerHTML = '';
+
+                h1Text.split('').forEach((char, index) => {
+                    const span = document.createElement('span');
+                    span.textContent = char === ' ' ? '\u00A0' : char;
+                    span.style.animationDelay = `${index * 0.05}s`;
+                    h1.appendChild(span);
+                });
+
+                h2Text.split('').forEach((char, index) => {
+                    const span = document.createElement('span');
+                    span.textContent = char === ' ' ? '\u00A0' : char;
+                    span.style.animationDelay = `${(h1Text.length + index) * 0.05}s`;
+                    h2.appendChild(span);
+                });
+            }
+            
+            // Initialize the first page
+            switchPage('home');
+            animateHeadlines();
+        });
+            const btn = document.getElementById('menu-btn');
+    const menu = document.getElementById('mobile-menu');
+
+    btn.addEventListener('click', () => {
+        menu.classList.toggle('hidden');
+    });
+    </script>
+</body>
+</html>
